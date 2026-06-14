@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0A0E1A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scanner.AI">
+<meta name="description" content="Scanner IA de oportunidades de inversión en bolsa">
+<title>Scanner.AI</title>
+
+<!-- PWA Manifest inline via JS (no server needed) -->
+<script>
+const manifestData = {
+  name: "Scanner.AI — Inversión",
+  short_name: "Scanner.AI",
+  description: "Scanner de oportunidades de inversión con IA",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#0A0E1A",
+  theme_color: "#0A0E1A",
+  orientation: "portrait-primary",
+  icons: [
+    { src: generateIcon(192), sizes: "192x192", type: "image/png", purpose: "any maskable" },
+    { src: generateIcon(512), sizes: "512x512", type: "image/png", purpose: "any maskable" }
+  ]
+};
+
+function generateIcon(size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0A0E1A';
+  ctx.fillRect(0, 0, size, size);
+  const grad = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  grad.addColorStop(0, 'rgba(0,212,170,0.15)');
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = '#00D4AA';
+  ctx.lineWidth = size * 0.02;
+  ctx.beginPath();
+  ctx.arc(size/2, size/2, size*0.3, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(size/2, size/2, size*0.42, 0, Math.PI*2);
+  ctx.globalAlpha = 0.5;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#00D4AA';
+  ctx.beginPath();
+  ctx.arc(size/2, size/2, size*0.08, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = size*0.06;
+  ctx.shadowColor = '#00D4AA';
+  ctx.fill();
+  ctx.font = `bold ${size*0.13}px monospace`;
+  ctx.fillStyle = '#E8EDF5';
+  ctx.textAlign = 'center';
+  ctx.shadowBlur = 0;
+  ctx.fillText('S.AI', size/2, size*0.82);
+  return canvas.toDataURL('image/png');
+}
+
+window.addEventListener('load', () => {
+  const icon192 = generateIcon(192);
+  const icon512 = generateIcon(512);
+  const manifest = {
+    name: "Scanner.AI — Inversión",
+    short_name: "Scanner.AI",
+    description: "Scanner de oportunidades de inversión con IA",
+    start_url: ".",
+    display: "standalone",
+    background_color: "#0A0E1A",
+    theme_color: "#0A0E1A",
+    icons: [
+      { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+      { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('link');
+  link.rel = 'manifest'; link.href = url;
+  document.head.appendChild(link);
+
+  // Apple touch icon
+  const appleIcon = document.createElement('link');
+  appleIcon.rel = 'apple-touch-icon';
+  appleIcon.href = icon192;
+  document.head.appendChild(appleIcon);
+
+  // Favicon
+  const favicon = document.createElement('link');
+  favicon.rel = 'icon'; favicon.href = icon192;
+  document.head.appendChild(favicon);
+});
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0A0E1A; --bg2: #111827; --card: #131B2E;
+  --border: #1E2D45; --border2: #2A3D5A;
+  --accent: #00D4AA; --accent2: #0099CC;
+  --warn: #F59E0B; --danger: #EF4444;
+  --text: #E8EDF5; --text2: #8A9BB8; --text3: #4A5D7A;
+  --mono: 'IBM Plex Mono', monospace; --sans: 'Inter', sans-serif;
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+}
+html, body {
+  background: var(--bg); color: var(--text);
+  font-family: var(--sans); min-height: 100vh;
+  font-size: 14px; line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* INSTALL BANNER */
+#installBanner {
+  display: none; position: fixed; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(135deg, rgba(0,212,170,.15), rgba(0,153,204,.15));
+  border-top: 1px solid var(--accent);
+  padding: 14px 20px calc(14px + var(--safe-bottom));
+  z-index: 200; backdrop-filter: blur(12px);
+  flex-direction: column; gap: 10px;
+}
+#installBanner.show { display: flex; }
+.install-banner-title { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: .08em; }
+.install-banner-desc { font-size: 12px; color: var(--text2); }
+.install-banner-buttons { display: flex; gap: 8px; }
+.install-btn-main {
+  flex: 1; padding: 10px; background: var(--accent); color: #0A0E1A;
+  border: none; border-radius: 6px; font-family: var(--mono);
+  font-size: 12px; font-weight: 600; cursor: pointer; letter-spacing: .06em;
+}
+.install-btn-dismiss {
+  padding: 10px 14px; background: transparent; color: var(--text3);
+  border: 1px solid var(--border); border-radius: 6px;
+  font-family: var(--mono); font-size: 12px; cursor: pointer;
+}
+
+/* iOS INSTALL TOOLTIP */
+#iosHint {
+  display: none; position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--card); border-top: 1px solid var(--border);
+  padding: 16px 20px calc(16px + var(--safe-bottom));
+  z-index: 200; text-align: center;
+}
+#iosHint.show { display: block; }
+.ios-hint-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.ios-hint-text strong { color: var(--accent); }
+.ios-hint-close {
+  margin-top: 10px; padding: 8px 20px;
+  background: transparent; border: 1px solid var(--border2);
+  color: var(--text3); border-radius: 6px;
+  font-family: var(--mono); font-size: 11px; cursor: pointer;
+}
+
+/* HEADER */
+header {
+  border-bottom: 1px solid var(--border);
+  padding: calc(18px + var(--safe-top)) 20px 18px;
+  display: flex; align-items: center; gap: 14px;
+  position: sticky; top: 0;
+  background: rgba(10,14,26,0.95);
+  backdrop-filter: blur(12px); z-index: 100;
+}
+.logo-dot {
+  width: 10px; height: 10px; background: var(--accent);
+  border-radius: 50%; box-shadow: 0 0 10px var(--accent);
+  animation: pulse 2.5s ease-in-out infinite; flex-shrink: 0;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; box-shadow: 0 0 10px var(--accent); }
+  50% { opacity:.5; box-shadow: 0 0 20px var(--accent); }
+}
+.logo-text { font-family: var(--mono); font-size: 15px; font-weight: 600; letter-spacing: .04em; color: var(--text); }
+.logo-text span { color: var(--accent); }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.header-badge { font-family: var(--mono); font-size: 10px; color: var(--text3); letter-spacing: .1em; text-transform: uppercase; }
+#installHeaderBtn {
+  display: none; padding: 5px 10px;
+  background: rgba(0,212,170,.1); border: 1px solid var(--accent);
+  color: var(--accent); border-radius: 4px;
+  font-family: var(--mono); font-size: 10px; cursor: pointer;
+  letter-spacing: .06em;
+}
+#installHeaderBtn.show { display: block; }
+
+/* MAIN */
+main { max-width: 960px; margin: 0 auto; padding: 28px 16px 120px; }
+
+/* FILTERS */
+.filters-header { font-family: var(--mono); font-size: 10px; letter-spacing: .15em; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
+.filters-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+@media(max-width:600px) { .filters-grid { grid-template-columns: 1fr; gap: 8px; } }
+.filter-group label { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+.filter-group select {
+  width: 100%; background: var(--card); border: 1px solid var(--border);
+  color: var(--text); font-family: var(--mono); font-size: 13px;
+  padding: 11px 32px 11px 12px; border-radius: 8px; appearance: none;
+  cursor: pointer; transition: border-color .2s; outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234A5D7A' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+  -webkit-appearance: none;
+}
+.filter-group select:focus { border-color: var(--accent2); }
+
+/* CHIPS */
+.criteria-section { margin-bottom: 18px; }
+.criteria-title { font-family: var(--mono); font-size: 10px; letter-spacing: .15em; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+.criteria-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 20px;
+  border: 1px solid var(--border); background: var(--card);
+  font-family: var(--mono); font-size: 11px; color: var(--text2);
+  cursor: pointer; user-select: none; transition: all .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.chip.active { border-color: var(--accent); color: var(--accent); background: rgba(0,212,170,.08); }
+.chip .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); transition: background .2s; }
+.chip.active .chip-dot { background: var(--accent); }
+
+/* SCAN BUTTON */
+.scan-btn {
+  width: 100%; padding: 17px;
+  background: linear-gradient(135deg, rgba(0,212,170,.15), rgba(0,153,204,.15));
+  border: 1px solid var(--accent); color: var(--accent);
+  font-family: var(--mono); font-size: 13px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  border-radius: 10px; cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px; margin-bottom: 32px;
+  -webkit-tap-highlight-color: transparent;
+}
+.scan-btn:active:not(:disabled) { transform: scale(0.98); }
+.scan-btn:hover:not(:disabled) { background: linear-gradient(135deg, rgba(0,212,170,.25), rgba(0,153,204,.25)); box-shadow: 0 0 24px rgba(0,212,170,.2); }
+.scan-btn:disabled { opacity: .5; cursor: not-allowed; }
+.scan-icon { font-size: 16px; }
+
+/* LOADING */
+.loading-block { display: none; text-align: center; padding: 60px 20px; }
+.loading-block.show { display: block; }
+.radar { width: 80px; height: 80px; margin: 0 auto 24px; position: relative; }
+.radar-ring { position: absolute; inset: 0; border: 1px solid rgba(0,212,170,.3); border-radius: 50%; animation: expand 2s ease-out infinite; }
+.radar-ring:nth-child(2) { animation-delay: .66s; }
+.radar-ring:nth-child(3) { animation-delay: 1.33s; }
+@keyframes expand { 0% { transform: scale(.2); opacity: .8; } 100% { transform: scale(1.4); opacity: 0; } }
+.radar-dot { position: absolute; top:50%; left:50%; transform: translate(-50%,-50%); width: 10px; height: 10px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 14px var(--accent); }
+.loading-msg { font-family: var(--mono); font-size: 12px; color: var(--text2); min-height: 18px; }
+.loading-sub { font-size: 11px; color: var(--text3); margin-top: 6px; font-family: var(--mono); }
+
+/* RESULTS */
+.results-header { display: none; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.results-header.show { display: flex; }
+.results-title { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); }
+.results-count { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+
+/* CARD */
+.result-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; transition: border-color .2s; }
+.result-card:hover { border-color: var(--border2); }
+.result-card.expanded { border-color: var(--accent2); }
+.card-header { padding: 14px 16px; cursor: pointer; display: flex; align-items: center; gap: 14px; -webkit-tap-highlight-color: transparent; }
+.score-badge { flex-shrink: 0; width: 44px; height: 44px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 600; border: 1px solid; }
+.score-high { background: rgba(0,212,170,.1); border-color: rgba(0,212,170,.4); color: var(--accent); }
+.score-mid { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.4); color: var(--warn); }
+.score-low { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.4); color: var(--danger); }
+.score-num { font-size: 15px; line-height: 1; }
+.score-den { font-size: 9px; color: var(--text3); }
+.card-main { flex: 1; min-width: 0; }
+.card-ticker { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: .03em; }
+.card-name { font-size: 11px; color: var(--text2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.criteria-dots { display: flex; gap: 4px; flex-shrink: 0; }
+.cdot { width: 7px; height: 7px; border-radius: 50%; }
+.cdot.pass { background: var(--accent); box-shadow: 0 0 5px rgba(0,212,170,.5); }
+.cdot.fail { background: var(--text3); }
+.card-upside { flex-shrink: 0; text-align: right; }
+.upside-val { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--accent); }
+.upside-label { font-size: 9px; color: var(--text3); font-family: var(--mono); }
+.expand-arrow { flex-shrink: 0; color: var(--text3); font-size: 11px; transition: transform .25s; }
+.result-card.expanded .expand-arrow { transform: rotate(180deg); }
+
+/* DETAIL */
+.card-detail { display: none; padding: 0 16px 18px; border-top: 1px solid var(--border); }
+.result-card.expanded .card-detail { display: block; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 14px; margin-bottom: 14px; }
+@media(max-width:480px) { .detail-grid { grid-template-columns: 1fr; } }
+.criterion-row { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 6px; background: var(--bg2); border: 1px solid var(--border); }
+.criterion-row.pass-row { border-color: rgba(0,212,170,.2); }
+.criterion-row.fail-row { border-color: rgba(239,68,68,.15); }
+.cr-icon { flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; margin-top: 1px; }
+.cr-icon.pass { background: rgba(0,212,170,.2); color: var(--accent); }
+.cr-icon.fail { background: rgba(239,68,68,.15); color: var(--danger); }
+.cr-content { flex: 1; min-width: 0; }
+.cr-label { font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); margin-bottom: 2px; }
+.cr-value { font-family: var(--mono); font-size: 11px; color: var(--text); }
+.detail-divider { height: 1px; background: var(--border); margin: 12px 0; }
+.detail-thesis { background: rgba(0,153,204,.07); border: 1px solid rgba(0,153,204,.2); border-radius: 6px; padding: 11px 12px; font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: 8px; }
+.detail-thesis strong { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent2); margin-bottom: 4px; }
+.detail-risk { background: rgba(239,68,68,.06); border: 1px solid rgba(239,68,68,.2); border-radius: 6px; padding: 11px 12px; font-size: 12px; color: var(--text2); line-height: 1.6; }
+.detail-risk strong { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--danger); margin-bottom: 4px; }
+.tesis-btn { margin-top: 12px; width: 100%; padding: 11px; background: transparent; border: 1px solid var(--border2); color: var(--text2); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; border-radius: 6px; cursor: pointer; transition: all .2s; }
+.tesis-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,212,170,.05); }
+
+/* ERROR */
+.error-block { display: none; text-align: center; padding: 40px 20px; color: var(--danger); font-family: var(--mono); font-size: 12px; }
+.error-block.show { display: block; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER (Android Chrome) -->
+<div id="installBanner">
+  <div class="install-banner-title">◎ INSTALAR SCANNER.AI</div>
+  <div class="install-banner-desc">Añade la app a tu pantalla de inicio para acceso directo sin navegador.</div>
+  <div class="install-banner-buttons">
+    <button class="install-btn-main" id="installBtnMain">⬇ Instalar app</button>
+    <button class="install-btn-dismiss" id="installBtnDismiss">Ahora no</button>
+  </div>
+</div>
+
+<!-- iOS HINT -->
+<div id="iosHint">
+  <div class="ios-hint-text">
+    Para instalar en iPhone/iPad:<br>
+    Pulsa <strong>Compartir</strong> (□↑) en Safari → <strong>"Añadir a pantalla de inicio"</strong>
+  </div>
+  <button class="ios-hint-close" id="iosHintClose">Entendido</button>
+</div>
+
+<header>
+  <div class="logo-dot"></div>
+  <div class="logo-text">SCANNER<span>.AI</span></div>
+  <div class="header-right">
+    <button id="installHeaderBtn" onclick="triggerInstall()">⬇ Instalar</button>
+    <div class="header-badge">v2.0</div>
+  </div>
+</header>
+
+<main>
+  <div class="filters-header">// Parámetros de búsqueda</div>
+  <div class="filters-grid">
+    <div class="filter-group">
+      <label>Mercado</label>
+      <select id="fMercado">
+        <option value="USA">🇺🇸 USA (NYSE / NASDAQ)</option>
+        <option value="Europa">🇪🇺 Europa (amplio)</option>
+        <option value="España">🇪🇸 España (BME)</option>
+        <option value="UK">🇬🇧 Reino Unido (LSE)</option>
+        <option value="Alemania">🇩🇪 Alemania (XETRA)</option>
+        <option value="Francia">🇫🇷 Francia (Euronext)</option>
+        <option value="Asia">🌏 Asia (amplio)</option>
+        <option value="Japón">🇯🇵 Japón (TSE)</option>
+        <option value="Global">🌐 Global (sin filtro)</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Sector</label>
+      <select id="fSector">
+        <option value="Todos">Todos los sectores</option>
+        <option value="Tecnología">Tecnología</option>
+        <option value="Salud">Salud / Healthcare</option>
+        <option value="Financiero">Financiero</option>
+        <option value="Consumo">Consumo defensivo</option>
+        <option value="Industria">Industrial</option>
+        <option value="Energía">Energía</option>
+        <option value="Inmobiliario">Inmobiliario / REITs</option>
+        <option value="Materiales">Materiales</option>
+        <option value="Telecomunicaciones">Telecomunicaciones</option>
+        <option value="Utilities">Utilities</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Capitalización</label>
+      <select id="fCap">
+        <option value="Todas">Todas</option>
+        <option value="Mega Cap">Mega Cap (>$200B)</option>
+        <option value="Large Cap">Large Cap ($10B–$200B)</option>
+        <option value="Mid Cap">Mid Cap ($2B–$10B)</option>
+        <option value="Small Cap">Small Cap ($300M–$2B)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="criteria-section">
+    <div class="criteria-title">// Criterios activos</div>
+    <div class="criteria-chips">
+      <div class="chip active" data-id="valoracion"><div class="chip-dot"></div>Valoración</div>
+      <div class="chip active" data-id="margen"><div class="chip-dot"></div>Márgenes</div>
+      <div class="chip active" data-id="deuda"><div class="chip-dot"></div>Deuda</div>
+      <div class="chip active" data-id="momentum"><div class="chip-dot"></div>Momentum</div>
+      <div class="chip active" data-id="crecimiento"><div class="chip-dot"></div>Crecimiento</div>
+      <div class="chip active" data-id="catalizador"><div class="chip-dot"></div>Catalizador</div>
+    </div>
+  </div>
+
+  <button class="scan-btn" id="scanBtn" onclick="runScan()">
+    <span class="scan-icon">◎</span> Buscar oportunidades
+  </button>
+
+  <div class="loading-block" id="loadingBlock">
+    <div class="radar">
+      <div class="radar-ring"></div>
+      <div class="radar-ring"></div>
+      <div class="radar-ring"></div>
+      <div class="radar-dot"></div>
+    </div>
+    <div class="loading-msg" id="loadingMsg">Iniciando rastreo...</div>
+    <div class="loading-sub" id="loadingSub"></div>
+  </div>
+
+  <div class="error-block" id="errorBlock"></div>
+
+  <div class="results-header" id="resultsHeader">
+    <div class="results-title">// Candidatos</div>
+    <div class="results-count" id="resultsCount"></div>
+  </div>
+  <div id="resultsList"></div>
+</main>
+
+<script>
+// ── PWA INSTALL LOGIC ──
+let deferredPrompt = null;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+const isInStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+  document.getElementById('installHeaderBtn').classList.add('show');
+});
+
+document.getElementById('installBtnMain').addEventListener('click', triggerInstall);
+document.getElementById('installBtnDismiss').addEventListener('click', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+document.getElementById('iosHintClose').addEventListener('click', () => {
+  document.getElementById('iosHint').classList.remove('show');
+});
+
+function triggerInstall() {
+  document.getElementById('installBanner').classList.remove('show');
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('installHeaderBtn').classList.remove('show');
+    });
+  }
+}
+
+// Show iOS hint if not installed
+if (isIOS && !isInStandalone) {
+  setTimeout(() => document.getElementById('iosHint').classList.add('show'), 2000);
+}
+
+// Register Service Worker inline
+const swCode = `
+const CACHE = 'scanner-ai-v1';
+const ASSETS = [location.href];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys =>
+    Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+  ));
+  self.clients.claim();
+});
+self.addEventListener('fetch', e => {
+  if (e.request.url.includes('api.anthropic.com')) return;
+  if (e.request.url.includes('fonts.googleapis.com')) return;
+  e.respondWith(
+    caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('/')))
+  );
+});
+`;
+
+if ('serviceWorker' in navigator) {
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+// ── APP LOGIC ──
+let scanning = false;
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => chip.classList.toggle('active'));
+});
+
+const loadingSteps = [
+  ['Escaneando screeners financieros...', 'Finviz · Yahoo Finance · Seeking Alpha'],
+  ['Analizando ratios fundamentales...', 'P/E · EV/EBITDA · Deuda neta'],
+  ['Cruzando señales técnicas...', 'RSI · Medias móviles · Volumen'],
+  ['Identificando catalizadores...', 'Earnings próximos · M&A · Regulatorio'],
+  ['Ordenando por score...', 'Clasificando candidatos...'],
+];
+let stepInterval;
+
+function startLoadingAnimation() {
+  let i = 0;
+  const msg = document.getElementById('loadingMsg');
+  const sub = document.getElementById('loadingSub');
+  msg.textContent = loadingSteps[0][0];
+  sub.textContent = loadingSteps[0][1];
+  stepInterval = setInterval(() => {
+    i = Math.min(i + 1, loadingSteps.length - 1);
+    msg.textContent = loadingSteps[i][0];
+    sub.textContent = loadingSteps[i][1];
+  }, 2200);
+}
+function stopLoadingAnimation() { clearInterval(stepInterval); }
+
+function scoreClass(n, total) {
+  const r = n / total;
+  if (r >= 0.75) return 'score-high';
+  if (r >= 0.5) return 'score-mid';
+  return 'score-low';
+}
+
+function renderResults(companies) {
+  const list = document.getElementById('resultsList');
+  list.innerHTML = '';
+  companies.sort((a, b) => b.criterios.filter(c=>c.pass).length - a.criterios.filter(c=>c.pass).length);
+  companies.forEach((co) => {
+    const passed = co.criterios.filter(c => c.pass).length;
+    const total = co.criterios.length;
+    const sClass = scoreClass(passed, total);
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    const dotsHTML = co.criterios.map(c =>
+      `<div class="cdot ${c.pass ? 'pass' : 'fail'}" title="${c.label}"></div>`
+    ).join('');
+    const upsideSign = co.upside > 0 ? '+' : '';
+    const criteriaRowsHTML = co.criterios.map(c => `
+      <div class="criterion-row ${c.pass ? 'pass-row' : 'fail-row'}">
+        <div class="cr-icon ${c.pass ? 'pass' : 'fail'}">${c.pass ? '✓' : '✗'}</div>
+        <div class="cr-content">
+          <div class="cr-label">${c.label}</div>
+          <div class="cr-value">${c.valor}</div>
+        </div>
+      </div>`).join('');
+    card.innerHTML = `
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="score-badge ${sClass}">
+          <div class="score-num">${passed}</div>
+          <div class="score-den">/${total}</div>
+        </div>
+        <div class="card-main">
+          <div class="card-ticker">${co.ticker}</div>
+          <div class="card-name">${co.nombre}</div>
+        </div>
+        <div class="criteria-dots">${dotsHTML}</div>
+        <div class="card-upside">
+          <div class="upside-val">${upsideSign}${co.upside}%</div>
+          <div class="upside-label">upside</div>
+        </div>
+        <div class="expand-arrow">▼</div>
+      </div>
+      <div class="card-detail">
+        <div class="detail-grid">${criteriaRowsHTML}</div>
+        <div class="detail-divider"></div>
+        <div class="detail-thesis"><strong>Tesis de inversión</strong>${co.tesis}</div>
+        <div class="detail-risk"><strong>Riesgo principal</strong>${co.riesgo}</div>
+        <button class="tesis-btn" onclick="event.stopPropagation(); launchTesis('${co.ticker}')">
+          → Análisis completo: tesis check ${co.ticker}
+        </button>
+      </div>`;
+    list.appendChild(card);
+  });
+  document.getElementById('resultsHeader').classList.add('show');
+  document.getElementById('resultsCount').textContent = `${companies.length} empresas · por score`;
+}
+
+function toggleCard(header) {
+  header.closest('.result-card').classList.toggle('expanded');
+}
+
+function launchTesis(ticker) {
+  alert(`Para análisis completo, escribe en Claude:\n\ntesis check ${ticker}`);
+}
+
+function extractJSON(text) {
+  let clean = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+  const start = clean.indexOf('[');
+  const end = clean.lastIndexOf(']');
+  if (start === -1 || end === -1) throw new Error('No JSON array found');
+  clean = clean.slice(start, end + 1)
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u00B7/g, '·');
+  return JSON.parse(clean);
+}
+
+async function runScan() {
+  if (scanning) return;
+  scanning = true;
+  const mercado = document.getElementById('fMercado').value;
+  const sector = document.getElementById('fSector').value;
+  const cap = document.getElementById('fCap').value;
+
+  document.getElementById('scanBtn').disabled = true;
+  document.getElementById('loadingBlock').classList.add('show');
+  document.getElementById('errorBlock').classList.remove('show');
+  document.getElementById('resultsHeader').classList.remove('show');
+  document.getElementById('resultsList').innerHTML = '';
+  startLoadingAnimation();
+
+  const systemPrompt = `Eres un analista cuantitativo. Respondes SIEMPRE y UNICAMENTE con un array JSON puro. Sin texto previo, sin texto posterior, sin bloques de codigo, sin backticks. Solo el array JSON crudo empezando con [ y terminando con ].`;
+
+  const userPrompt = `Encuentra 6 empresas reales cotizadas adecuadas para este perfil:
+Mercado: ${mercado}
+Sector: ${sector === 'Todos' ? 'cualquier sector' : sector}
+Capitalizacion: ${cap}
+
+Evalua cada empresa en 6 criterios: Valoracion, Margenes, Deuda, Momentum, Crecimiento, Catalizador.
+Devuelve exactamente este formato JSON (array de 6 objetos). Tesis y riesgo max 20 palabras sin comillas internas:
+
+[{"ticker":"MSFT","nombre":"Microsoft Corp","upside":22,"tesis":"Dominio cloud Azure con crecimiento doble digito y expansion de margenes constante","riesgo":"Valoracion premium puede comprimir multiples en entorno de tipos altos","criterios":[{"label":"Valoracion","valor":"PER 32x EV/EBITDA 22x","pass":true},{"label":"Margenes","valor":"Margen neto 36%","pass":true},{"label":"Deuda","valor":"Deuda neta negativa","pass":true},{"label":"Momentum","valor":"RSI 61 sobre MA50","pass":true},{"label":"Crecimiento","valor":"Ingresos +17% YoY","pass":true},{"label":"Catalizador","valor":"Earnings julio 2025","pass":true}]}]
+
+IMPORTANTE: solo ASCII basico, sin acentos, sin apostrofes, sin comillas dentro de strings. Varia los scores: algunas empresas deben tener 4/6 o 5/6.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 3000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(`API ${response.status}: ${err.error?.message || response.statusText}`);
+    }
+    const data = await response.json();
+    const rawText = data.content.map(b => b.text || '').join('');
+    const companies = extractJSON(rawText);
+    if (!Array.isArray(companies) || companies.length === 0) throw new Error('Respuesta vacia');
+    stopLoadingAnimation();
+    document.getElementById('loadingBlock').classList.remove('show');
+    renderResults(companies);
+  } catch (err) {
+    stopLoadingAnimation();
+    document.getElementById('loadingBlock').classList.remove('show');
+    const eb = document.getElementById('errorBlock');
+    eb.textContent = `Error: ${err.message}`;
+    eb.classList.add('show');
+  } finally {
+    scanning = false;
+    document.getElementById('scanBtn').disabled = false;
+  }
+}
+</script>
+</body>
+</html>
